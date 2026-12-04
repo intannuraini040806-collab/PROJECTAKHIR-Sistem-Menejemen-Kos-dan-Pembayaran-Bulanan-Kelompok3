@@ -1366,9 +1366,9 @@
 
         @if($bookingAktif && $kamar)
             <div class="room-card">
-                @if($kamar->foto_url)
+                @if($kamar->foto)
                     <img
-                        src="{{ $kamar->foto_url }}"
+                        src="{{ str_starts_with($kamar->foto, 'http') ? $kamar->foto : 'https://PROJECT-REF.supabase.co/storage/v1/object/public/NAMA-BUCKET/' . ltrim($kamar->foto, '/') }}"
                         alt="Foto Kamar {{ $kamar->nomor_kamar }}"
                         class="room-image"
                         onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80';"
@@ -1433,22 +1433,10 @@
                         @endforeach
                     </div>
 
-                    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
-                        <a href="{{ route('penghuni.kamar.index') }}" class="action-button secondary">
-                            Lihat Detail Kamar
-                            <i class="bi bi-arrow-right"></i>
-                        </a>
-
-                        <a href="#perpanjangan" class="action-button" style="background:var(--primary);color:#fff;">
-                            <i class="bi bi-calendar-plus"></i>
-                            Perpanjangan Masa Sewa
-                        </a>
-
-                        <a href="#pemberhentian" class="action-button" style="background:#C65B50;color:#fff;border-color:#C65B50;">
-                            <i class="bi bi-x-octagon"></i>
-                            Pembatalan Kontrak Sewa
-                        </a>
-                    </div>
+                    <a href="{{ route('penghuni.kamar.index') }}" class="action-button secondary">
+                        Lihat Detail Kamar
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
                 </div>
             </div>
 
@@ -1516,9 +1504,7 @@
             <h3>Perpanjangan Masa Sewa</h3>
 
             @if($pengajuanPerpanjanganMenunggu ?? false)
-                <span class="status pending">Menunggu Persetujuan</span>
-            @elseif(isset($pengajuanPerpanjanganDisetujuiTerbaru) && $pengajuanPerpanjanganDisetujuiTerbaru)
-                <span class="status paid">Perpanjangan Disetujui</span>
+                <span class="status pending">Sedang Diproses</span>
             @elseif(isset($kontrakPenghuni) && $kontrakPenghuni)
                 <span class="status paid">Kontrak Aktif</span>
             @else
@@ -1564,20 +1550,6 @@
                     melakukan booking kamar kembali. Pengajuan akan diperiksa
                     dan disetujui terlebih dahulu oleh Admin.
                 </p>
-
-                @if(!($pengajuanPerpanjanganMenunggu ?? false) && isset($pengajuanPerpanjanganDisetujuiTerbaru) && $pengajuanPerpanjanganDisetujuiTerbaru)
-                    <div class="booking-notice" style="background:rgba(82,118,101,.12);border-color:rgba(82,118,101,.32);color:#203D35;margin-bottom:14px;">
-                        <i class="bi bi-check-circle-fill" style="color:#2E7D5B;"></i>
-                        <span>
-                            <strong>Perpanjangan Masa Sewa Disetujui!</strong>
-                            Masa sewa telah diperpanjang <strong>{{ $pengajuanPerpanjanganDisetujuiTerbaru->durasi_bulan }} bulan</strong>
-                            hingga <strong>{{ $formatTanggal($kontrakPenghuni->tanggal_akhir) }}</strong>.
-                            @if(!empty($pengajuanPerpanjanganDisetujuiTerbaru->catatan_admin))
-                                Catatan Admin: {{ $pengajuanPerpanjanganDisetujuiTerbaru->catatan_admin }}
-                            @endif
-                        </span>
-                    </div>
-                @endif
 
                 @if($pengajuanPerpanjanganMenunggu ?? false)
                     <div class="booking-notice">
@@ -1802,9 +1774,7 @@
             <h3>Pengajuan Pemberhentian Kontrak</h3>
 
             @if($pengajuanPemberhentianMenunggu ?? false)
-                <span class="status pending">Menunggu Persetujuan</span>
-            @elseif(isset($pengajuanPemberhentianDisetujui) && $pengajuanPemberhentianDisetujui)
-                <span class="status paid">Disetujui — Menunggu Check-out</span>
+                <span class="status pending">Sedang Diproses</span>
             @elseif(isset($kontrakPenghuni) && $kontrakPenghuni)
                 <span class="status paid">Kontrak Aktif</span>
             @else
@@ -1854,32 +1824,14 @@
                     <div class="booking-notice">
                         <i class="bi bi-hourglass-split"></i>
                         <span>
-                            Pengajuan pemberhentian kontrakmu sedang menunggu persetujuan Admin.
+                            Pengajuan pemberhentian kontrakmu sedang diproses.
                             Kamu belum dapat membuat pengajuan baru sampai proses sebelumnya selesai.
                         </span>
                     </div>
 
                     <button type="button" class="extension-button disabled" disabled>
                         <i class="bi bi-clock-history"></i>
-                        Menunggu Persetujuan Admin
-                    </button>
-
-                @elseif(isset($pengajuanPemberhentianDisetujui) && $pengajuanPemberhentianDisetujui)
-                    <div class="booking-notice" style="background:rgba(82,118,101,.12);border-color:rgba(82,118,101,.32);color:#203D35;">
-                        <i class="bi bi-check-circle-fill" style="color:#2E7D5B;"></i>
-                        <span>
-                            <strong>Pengajuan Pemberhentian Kontrak Disetujui!</strong>
-                            Rencana tanggal keluar: <strong>{{ $formatTanggal($pengajuanPemberhentianDisetujui->tanggal_pengajuan_keluar) }}</strong>.
-                            Silakan pastikan seluruh tagihan lunas agar Admin dapat menyelesaikan proses check-out.
-                            @if(!empty($pengajuanPemberhentianDisetujui->catatan_admin))
-                                Catatan Admin: {{ $pengajuanPemberhentianDisetujui->catatan_admin }}
-                            @endif
-                        </span>
-                    </div>
-
-                    <button type="button" class="extension-button disabled" disabled>
-                        <i class="bi bi-box-arrow-right"></i>
-                        Disetujui — Menunggu Proses Check-out
+                        Pengajuan Sedang Diproses
                     </button>
 
                 @elseif($bisaAjukanPemberhentian ?? false)
@@ -2106,14 +2058,14 @@
             <div class="room-list">
                 @foreach($kamarsTersedia as $kamarTersedia)
                     <article class="available-room">
-                        @if($kamarTersedia->foto_url)
-                            <img
-                                src="{{ $kamarTersedia->foto_url }}"
-                                alt="Foto Kamar {{ $kamarTersedia->nomor_kamar }}"
-                                class="available-room-image"
-                                loading="lazy"
-                                onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80';"
-                            >
+                        @if($kamarTersedia->foto)
+                        <img
+                            src="{{ str_starts_with($kamarTersedia->foto, 'http') ? $kamarTersedia->foto : 'https://abcdefgh.supabase.co/storage/v1/object/public/foto-kamar/' . ltrim($kamarTersedia->foto, '/') }}"
+                            alt="Foto Kamar {{ $kamarTersedia->nomor_kamar }}"
+                            class="available-room-image"
+                            loading="lazy"
+                            onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80';"
+                        >
                         @else
                             <img
                                 src="https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"

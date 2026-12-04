@@ -1564,8 +1564,11 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
     $formatRupiah = fn ($nominal) => 'Rp ' . number_format((float) $nominal, 0, ',', '.');
 
-    $fotoKamar = $kamar?->foto_url
-        ?: 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
+    $fotoKamar = $kamar?->foto
+    ? (str_starts_with($kamar->foto, 'http')
+        ? $kamar->foto
+        : 'https://PROJECT-REF.supabase.co/storage/v1/object/public/NAMA-BUCKET/' . ltrim($kamar->foto, '/'))
+    : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
 
     $namaTipeKamar = fn ($tipe) => match ($tipe) {
         'single' => 'Single',
@@ -1641,8 +1644,8 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 </div>
             @endif
 
-            {{-- KONDISI 1: PENGHUNI SUDAH MEMILIKI KAMAR AKTIF --}}
-            @if($bookingAktif && $kamar)
+            {{-- PRIORITAS: BOOKING MENUNGGU HARUS DITAMPILKAN AGAR BISA DIBATALKAN --}}
+            @if($bookingMenunggu)
 
                 <section class="active-hero">
                     <div class="active-hero-inner">
@@ -1770,7 +1773,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 </div>
 
                 <div class="report-box">
-                    <form id="reportForm" method="POST" action="{{ route('penghuni.kamar.laporan-kondisi.store') }}" enctype="multipart/form-data">
+                    <form id="reportForm" method="POST" action="{{ route('penghuni.kamar.laporan-kondisi.store') }}">
                         @csrf
                         <input type="hidden" name="kamar_id" value="{{ $kamar?->id }}">
 
@@ -1816,6 +1819,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                             </small>
                         </div>
 
+<<<<<<< HEAD
                         <div class="form-group">
                             <label for="fotoLaporan">Foto Kerusakan (Opsional · JPG, PNG, WEBP maks 2MB)</label>
                             <input
@@ -1835,6 +1839,9 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                         </div>
 
                         <button type="submit" class="button button-primary" style="background:#1F6E4A;border-color:#1F6E4A;color:#FFFFFF;font-weight:700;padding:11px 20px;box-shadow:0 6px 16px rgba(31,110,74,.22);">
+=======
+                        <button type="submit" class="button button-primary">
+>>>>>>> 999aed5 (Update integrasi gambar Supabase)
                             <i class="bi bi-send"></i>
                             Simpan Laporan
                         </button>
@@ -1871,14 +1878,17 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 </table>
             </div>
 
-            {{-- KONDISI 2: BOOKING MENUNGGU PERSETUJUAN --}}
-            @elseif($bookingMenunggu)
+            {{-- KONDISI 2: PENGHUNI SUDAH MEMILIKI KAMAR AKTIF --}}
+            @elseif($bookingAktif && $kamar)
 
                 @php
                     $kamarMenunggu = $bookingMenunggu->kamar;
 
-                    $fotoMenunggu = $kamarMenunggu?->foto_url
-                        ?: 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
+                    $fotoMenunggu = $kamarMenunggu?->foto
+                        ? (str_starts_with($kamarMenunggu->foto, 'http')
+                            ? $kamarMenunggu->foto
+                            : 'https://PROJECT-REF.supabase.co/storage/v1/object/public/NAMA-BUCKET/' . ltrim($kamarMenunggu->foto, '/'))
+                        : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
                 @endphp
 
                 <div class="pending-card">
@@ -1996,9 +2006,11 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                             ['nomor_kamar', 'asc'],
                         ]) as $item)
                             @php
-                                $fotoItem = $item->foto_url
-                                    ?: 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
-
+                                $fotoItem = $item->foto
+                                ? (str_starts_with($item->foto, 'http')
+                                    ? $item->foto
+                                    : 'https://PROJECT-REF.supabase.co/storage/v1/object/public/NAMA-BUCKET/' . ltrim($item->foto, '/'))
+                                : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
                                 $fasilitasItem = is_array($item->fasilitas)
                                     ? $item->fasilitas
                                     : [];
@@ -2697,24 +2709,6 @@ body { background:#F5F3EB !important; color:#24332D !important; }
             // LAPORAN KONDISI KAMAR - TERHUBUNG KE DATABASE
             const reportForm = document.getElementById('reportForm');
             const reportTableBody = document.getElementById('reportTableBody');
-            const fotoLaporanInput = document.getElementById('fotoLaporan');
-            const fotoLaporanPreviewWrap = document.getElementById('fotoLaporanPreviewWrap');
-            const fotoLaporanPreviewImg = document.getElementById('fotoLaporanPreviewImg');
-
-            fotoLaporanInput?.addEventListener('change', function () {
-                const file = this.files && this.files[0];
-                if (!file) {
-                    if (fotoLaporanPreviewWrap) fotoLaporanPreviewWrap.style.display = 'none';
-                    if (fotoLaporanPreviewImg) fotoLaporanPreviewImg.removeAttribute('src');
-                    return;
-                }
-                const reader = new FileReader();
-                reader.onload = function (ev) {
-                    if (fotoLaporanPreviewImg) fotoLaporanPreviewImg.src = ev.target?.result || '';
-                    if (fotoLaporanPreviewWrap) fotoLaporanPreviewWrap.style.display = 'block';
-                };
-                reader.readAsDataURL(file);
-            });
 
             const reportIndexUrl = @json(route('penghuni.kamar.laporan-kondisi.index'));
             const reportStoreUrl = @json(route('penghuni.kamar.laporan-kondisi.store'));
@@ -2994,8 +2988,6 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                     }
 
                     reportForm.reset();
-                    if (fotoLaporanPreviewWrap) fotoLaporanPreviewWrap.style.display = 'none';
-                    if (fotoLaporanPreviewImg) fotoLaporanPreviewImg.removeAttribute('src');
 
                     // Isi kembali tanggal dengan tanggal lokal hari ini.
                     if (tanggalInput) {

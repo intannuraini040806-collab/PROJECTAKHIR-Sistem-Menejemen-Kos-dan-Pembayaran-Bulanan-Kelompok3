@@ -4,7 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Models\Facility;
+use App\Models\Fa
+cility;
 use App\Models\Kamar;
 use App\Services\BookingDpService;
 use Illuminate\Database\QueryException;
